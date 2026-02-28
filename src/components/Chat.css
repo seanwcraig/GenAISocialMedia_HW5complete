@@ -56,6 +56,15 @@
   border-color: rgba(255, 255, 255, 0.25);
 }
 
+.sidebar-youtube-tab {
+  margin-top: 0.4rem;
+}
+
+.sidebar-youtube-tab.active {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: rgba(129, 140, 248, 0.4);
+}
+
 /* Session list */
 
 .sidebar-sessions {
@@ -975,3 +984,200 @@
 .chat-empty-state p {
   margin: 0;
 }
+
+/* ── YouTube tool renderers: metric vs time chart, video card, stats table, image ── */
+
+.metric-vs-time-chart-wrap {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.metric-vs-time-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 0 0 0.5rem;
+}
+
+.metric-vs-time-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.chart-enlarge-btn,
+.chart-download-btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  background: rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 8px;
+  color: #a5b4fc;
+  cursor: pointer;
+}
+
+.chart-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.chart-modal {
+  background: rgba(20, 20, 40, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 1.5rem;
+  position: relative;
+  max-width: 95vw;
+}
+
+.chart-modal-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.tool-video-card {
+  display: inline-block;
+  max-width: 320px;
+  margin: 0.5rem 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.tool-video-card:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.tool-video-card img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  display: block;
+}
+
+.tool-video-card-title {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.tool-stats-table {
+  margin: 0.75rem 0;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tool-stats-table th,
+.tool-stats-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tool-stats-table th {
+  background: rgba(0, 0, 0, 0.2);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tool-generated-image-wrap {
+  margin: 0.75rem 0;
+}
+
+.tool-generated-image-wrap img {
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.tool-generated-image-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.tool-generated-image-actions button,
+.tool-generated-image-actions a {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  background: rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 8px;
+  color: #a5b4fc;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.tool-video-card-wrap { margin: 0.5rem 0; }
+.tool-stats-wrap { margin: 0.5rem 0; }
+.tool-stats-note { font-size: 0.78rem; color: rgba(255,255,255,0.45); margin: 0.35rem 0 0; }
+
+.image-modal-download {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5rem 1rem;
+  background: rgba(99, 102, 241, 0.9);
+  color: white;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.image-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+}
+
+.image-modal-overlay img {
+  max-width: 95vw;
+  max-height: 95vh;
+  border-radius: 8px;
+}
+
+.json-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.6rem;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 20px;
+  max-width: 100%;
+}
+
+.json-chip-name { font-size: 0.82rem; font-weight: 600; color: #fcd34d; }
+.json-chip-remove { background: none; border: none; color: rgba(252, 211, 77, 0.7); font-size: 1rem; cursor: pointer; }

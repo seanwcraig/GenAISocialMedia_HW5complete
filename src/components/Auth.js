@@ -5,6 +5,8 @@ import './Auth.css';
 export default function Auth({ onLogin }) {
   const [mode, setMode] = useState('login');
   const [username, setUsername] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -16,16 +18,21 @@ export default function Auth({ onLogin }) {
     setLoading(true);
     try {
       const name = username.trim().toLowerCase();
+      const fName = (firstName || '').trim();
+      const lName = (lastName || '').trim();
       if (mode === 'create') {
-        await createUser(name, password, email.trim());
+        if (!fName || !lName) throw new Error('First name and last name are required');
+        await createUser(name, password, email.trim(), fName, lName);
         setError('');
         setMode('login');
         setPassword('');
         setEmail('');
+        setFirstName('');
+        setLastName('');
       } else {
         const user = await findUser(name, password);
         if (!user) throw new Error('User not found or invalid password');
-        onLogin(user.username);
+        onLogin(user);
       }
     } catch (err) {
       try {
@@ -56,14 +63,32 @@ export default function Auth({ onLogin }) {
             autoComplete="username"
           />
           {mode === 'create' && (
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
+            <>
+              <input
+                type="text"
+                placeholder="First name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+                autoComplete="given-name"
+              />
+              <input
+                type="text"
+                placeholder="Last name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+                autoComplete="family-name"
+              />
+              <input
+                type="email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+              />
+            </>
           )}
           <input
             type="password"

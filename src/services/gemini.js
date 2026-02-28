@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { CSV_TOOL_DECLARATIONS } from './csvTools';
+import { YOUTUBE_TOOL_DECLARATIONS } from './youtubeTools';
 
 const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY || '');
 
@@ -12,15 +13,22 @@ export const CODE_KEYWORDS = /\b(plot|chart|graph|analyz|statistic|regression|co
 
 let cachedPrompt = null;
 
-async function loadSystemPrompt() {
-  if (cachedPrompt) return cachedPrompt;
-  try {
-    const res = await fetch('/prompt_chat.txt');
-    cachedPrompt = res.ok ? (await res.text()).trim() : '';
-  } catch {
-    cachedPrompt = '';
+async function loadSystemPrompt(userContext = null) {
+  let base = cachedPrompt;
+  if (base === null) {
+    try {
+      const res = await fetch('/prompt_chat.txt');
+      base = res.ok ? (await res.text()).trim() : '';
+    } catch {
+      base = '';
+    }
+    cachedPrompt = base;
   }
-  return cachedPrompt;
+  const first = userContext?.firstName;
+  const last = userContext?.lastName;
+  const name = [first, last].filter((s) => s != null && String(s).trim()).join(' ').trim();
+  if (name) return `User: ${name}. In your first reply, greet the user by first name.\n\n${base}`;
+  return base;
 }
 
 // Yields:
@@ -33,8 +41,8 @@ async function loadSystemPrompt() {
 // useCodeExecution: pass true to use codeExecution tool (CSV/analysis),
 //                   false (default) to use googleSearch tool.
 // Note: Gemini does not support both tools simultaneously.
-export const streamChat = async function* (history, newMessage, imageParts = [], useCodeExecution = false) {
-  const systemInstruction = await loadSystemPrompt();
+export const streamChat = async function* (history, newMessage, imageParts = [], useCodeExecution = false, userContext = null) {
+  const systemInstruction = await loadSystemPrompt(userContext);
   const tools = useCodeExecution ? [CODE_EXEC_TOOL] : [SEARCH_TOOL];
   const model = genAI.getGenerativeModel({
     model: MODEL,
@@ -128,8 +136,8 @@ export const streamChat = async function* (history, newMessage, imageParts = [],
 // executeFn(toolName, args) → plain JS object with the result
 // Returns the final text response from the model.
 
-export const chatWithCsvTools = async (history, newMessage, csvHeaders, executeFn) => {
-  const systemInstruction = await loadSystemPrompt();
+export const chatWithCsvTools = async (history, newMessage, csvHeaders, executeFn, userContext = null) => {
+  const systemInstruction = await loadSystemPrompt(userContext);
   const model = genAI.getGenerativeModel({
     model: MODEL,
     tools: [{ functionDeclarations: CSV_TOOL_DECLARATIONS }],
@@ -191,4 +199,76 @@ export const chatWithCsvTools = async (history, newMessage, csvHeaders, executeF
   }
 
   return { text: response.text(), charts, toolCalls };
+};
+
+// ── Function-calling chat for YouTube tools (async executeFn for generateImage) ──
+
+export const chatWithYoutubeTools = async (history, newMessage, youtubeContext, executeFn, userContext = null) => {
+  const systemInstruction = await loadSystemPrompt(userContext);
+  const model = genAI.getGenerativeModel({
+    model: MODEL,
+    tools: [{ functionDeclarations: YOUTUBE_TOOL_DECLARATIONS }],
+  });
+
+  const baseHistory = history.map((m) => ({
+    role: m.role === 'user' ? 'user' : 'model',
+    parts: [{ text: m.content || '' }],
+  }));
+
+  const chatHistory = systemInstruction
+    ? [
+        {
+          role: 'user',
+          parts: [{ text: `Follow these instructions in every response:\n\n${systemInstruction}` }],
+        },
+        { role: 'model', parts: [{ text: "Got it! I'll follow those instructions." }] },
+        ...baseHistory,
+      ]
+    : baseHistory;
+
+  const chat = model.startChat({ history: chatHistory });
+
+  const videoCount = Array.isArray(youtubeContext) ? youtubeContext.length : (youtubeContext?.videos?.length || 0);
+  const msgWithContext = videoCount > 0
+    ? `[YouTube channel data loaded: ${videoCount} videos. Fields: title, description, transcript, duration, release_date, view_count, like_count, comment_count, video_url, video_id, thumbnail_url.]\n\n${newMessage}`
+    : newMessage;
+
+  let response = (await chat.sendMessage(msgWithContext)).response;
+
+  const charts = [];
+  const toolCalls = [];
+  const cards = [];
+  const generatedImages = [];
+  const statsTables = [];
+
+  for (let round = 0; round < 5; round++) {
+    const parts = response.candidates?.[0]?.content?.parts || [];
+    const funcCall = parts.find((p) => p.functionCall);
+    if (!funcCall) break;
+
+    const { name, args } = funcCall.functionCall;
+    console.log('[YouTube Tool]', name, args);
+    let toolResult;
+    try {
+      toolResult = await executeFn(name, args);
+    } catch (err) {
+      toolResult = { error: err?.message || 'Tool failed' };
+    }
+    console.log('[YouTube Tool result]', toolResult);
+
+    toolCalls.push({ name, args, result: toolResult });
+
+    if (toolResult?._chartType) charts.push(toolResult);
+    if (toolResult?._cardType === 'play_video') cards.push(toolResult);
+    if (toolResult?._tableType === 'stats') statsTables.push(toolResult);
+    if (toolResult?.imageUrl || toolResult?.b64) generatedImages.push(toolResult);
+
+    response = (
+      await chat.sendMessage([
+        { functionResponse: { name, response: { result: toolResult } } },
+      ])
+    ).response;
+  }
+
+  return { text: response.text(), charts, toolCalls, cards, generatedImages, statsTables };
 };
